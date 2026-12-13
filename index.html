@@ -331,8 +331,9 @@ function triads(ch,set){const tq=triadQ(ch),tones=tq.map(i=>pcOf(ch.r+i)),strs=[
 /* audio */
 let ac=null,master,sess,bus={},noise,curve;
 const mf=m=>440*Math.pow(2,(m-69)/12);
+function playbackSession(){try{if(navigator.audioSession&&navigator.audioSession.type!=='playback')navigator.audioSession.type='playback'}catch(e){}}
 function initAudio(){if(ac)return;
- try{if(navigator.audioSession)navigator.audioSession.type='playback'}catch(e){}
+ playbackSession();
  ac=new(window.AudioContext||window.webkitAudioContext)({latencyHint:'interactive'});setupGraph()}
 function setupGraph(){const comp=ac.createDynamicsCompressor();comp.threshold.value=-14;comp.ratio.value=3;comp.attack.value=.005;comp.release.value=.2;
  master=ac.createGain();master.gain.value=.85;master.connect(comp);comp.connect(ac.destination);
@@ -403,9 +404,9 @@ function sched(t0){
  c=cg.c[step];if(c!=='.'||mid){const k=c==='.'?'x':c,gap=Math.min(nextIdx(cg.c,step,S),at.room),dur=gap*d*(k==='X'?.95:k==='x'?.5:.3),v=cg.cv||1;
   if(cg.ci==='dist')dist(t,ch.r,dur,.24*v,k==='m',ch.q);else if(cg.ci==='strum')strum(t,ch,dur,v,step%4===2);else keys(cg.ci,t,voice(ch.r,ch.q),dur,v)}
  if(cg.ar&&cg.ar[step]==='a'){const v=voice(ch.r,ch.q),seq=[0,1,2,3,2,1,2,1];keys('piano',t,[v[seq[(step>>1)%8]%v.length]+12],Math.min(3.5,at.room)*d,.5)}}
-function tick(){if(!ac||!playing)return;while(nextT<ac.currentTime+.12){sched(nextT);nextT+=sd();if(++step>=cm.S){step=0;bar++}}}
+function tick(){if(!ac||!playing)return;while(nextT<ac.currentTime+.12){try{sched(nextT)}catch(e){if(!tick.warned){tick.warned=1;console.error(e)}}nextT+=sd();if(++step>=cm.S){step=0;bar++}}}
 function unlock(){try{const b=ac.createBufferSource();b.buffer=ac.createBuffer(1,1,22050);b.connect(ac.destination);b.start(0)}catch(e){}}
-function start(countIn){initAudio();if(ac.state!=='running')ac.resume().catch(()=>{});unlock();if(sess&&(playing||demoOn))fadeOut();newSession();
+function start(countIn){initAudio();if(!listening)playbackSession();if(ac.state!=='running')ac.resume().catch(()=>{});unlock();if(sess&&(playing||demoOn))fadeOut();newSession();
  playing=true;step=0;cm=METERS[st.meter];bar=(countIn??st.count)?-1:0;nextT=ac.currentTime+.1;uiQ=[];grid=[];hist=[];tick();clearInterval(timer);timer=setInterval(tick,25);playUI();
  try{navigator.wakeLock&&navigator.wakeLock.request('screen').then(l=>wl=l).catch(()=>{})}catch(e){}}
 function fadeOut(){const s=sess;s.gain.setTargetAtTime(0,ac.currentTime,.03);setTimeout(()=>{try{s.disconnect()}catch(e){}},700)}
@@ -536,9 +537,9 @@ function judgeNote(midi,onsetT){const pc=pcOf(midi),rel=pcOf(pc-st.key),inScale=
 async function micOn(){initAudio();ac.resume().catch(()=>{});
  if(!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia)throw new Error('nomic');
  try{if(navigator.audioSession)navigator.audioSession.type='play-and-record'}catch(e){}
- micS=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:true,noiseSuppression:false,autoGainControl:false}});
+ try{micS=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:true,noiseSuppression:false,autoGainControl:false}})}catch(e){playbackSession();throw e}
  const src=ac.createMediaStreamSource(micS);an=ac.createAnalyser();an.fftSize=2048;src.connect(an);buf=new Float32Array(2048);listening=true;hist=[]}
-function micOff(){listening=false;if(micS)micS.getTracks().forEach(t=>t.stop());micS=null;liveMidi=null;renderLive();try{if(navigator.audioSession)navigator.audioSession.type='playback'}catch(e){}}
+function micOff(){listening=false;if(micS)micS.getTracks().forEach(t=>t.stop());micS=null;liveMidi=null;renderLive();playbackSession()}
 function analyze(){an.getFloatTimeDomainData(buf);const sr=ac.sampleRate,now=ac.currentTime;let r=0;for(let i=1536;i<2048;i++)r+=buf[i]*buf[i];r=Math.sqrt(r/512);
  if(r>.012&&r>prevR*1.5+.004&&now-lastOn>.11&&!demoOn){lastOn=now;pend={t:now-256/sr-.015,until:now+.18}}prevR=prevR*.5+r*.5;
  if(fN++%2)return;const f=detect(buf,sr);

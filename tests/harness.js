@@ -8,7 +8,9 @@ function makeAudio(win, opts = {}) {
   const chk = (ok, msg) => { if (!ok) { log.errors.push(msg + ' @' + new Error().stack.split('\n')[3]); } };
   const fin = (...a) => a.every(Number.isFinite);
   class Param {
-    constructor(v) { this.value = v; this.ev = []; }
+    constructor(v) { this._v = v; this.ev = []; }
+    get value() { return this._v; }
+    set value(v) { chk(Number.isFinite(v), `param value ${v}`); this._v = v; }
     setValueAtTime(v, t) { chk(fin(v, t) && t >= 0, `setValueAtTime ${v} ${t}`); this.ev.push(['set', v, t]); return this; }
     linearRampToValueAtTime(v, t) { chk(fin(v, t) && t >= 0, `linRamp ${v} ${t}`); this.ev.push(['lin', v, t]); return this; }
     exponentialRampToValueAtTime(v, t) { chk(fin(v, t) && v > 0 && t >= 0, `expRamp ${v} ${t}`); this.ev.push(['exp', v, t]); return this; }
@@ -54,6 +56,9 @@ function load(opts = {}) {
       win.addEventListener('error', e => errs.push(String(e.error && e.error.stack || e.message)));
       win.SpeechSynthesisUtterance = function (t) { this.text = t; };
       win.speechSynthesis = { spoken: [], speak(u) { this.spoken.push(u.text); }, cancel() {} };
+      win.navigator.audioSession = { type: 'auto', history: [] };
+      { const as = win.navigator.audioSession; let t = 'auto'; Object.defineProperty(as, 'type', { get: () => t, set: v => { t = v; as.history.push(v); } }); }
+      if (opts.micFail) Object.defineProperty(win.navigator, 'mediaDevices', { value: { getUserMedia: async () => { throw new win.DOMException('Permission denied', 'NotAllowedError'); } } });
       if (opts.mic) Object.defineProperty(win.navigator, 'mediaDevices', { value: { getUserMedia: async () => ({ getTracks: () => [{ stop() {} }] }) } });
       win.HTMLElement.prototype.scrollTo = function () {};
       if (opts.storage) for (const [k, v] of Object.entries(opts.storage)) win.localStorage.setItem(k, v);
