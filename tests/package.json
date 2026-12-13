@@ -1,0 +1,6 @@
+{
+  "name": "backtrack-tests",
+  "private": true,
+  "scripts": { "test": "node test-theory.js && node test-coach.js" },
+  "devDependencies": { "jsdom": "^26.0.0" }
+}

@@ -1,0 +1,63 @@
+// Loads Backtrack's index.html in jsdom with a validating Web Audio mock.
+const fs = require('fs');
+const { JSDOM } = require('jsdom');
+
+function makeAudio(win, opts = {}) {
+  const log = { oscs: [], errors: [], sources: 0 };
+  const clock = opts.clock || { now: 0 };
+  const chk = (ok, msg) => { if (!ok) { log.errors.push(msg + ' @' + new Error().stack.split('\n')[3]); } };
+  const fin = (...a) => a.every(Number.isFinite);
+  class Param {
+    constructor(v) { this.value = v; this.ev = []; }
+    setValueAtTime(v, t) { chk(fin(v, t) && t >= 0, `setValueAtTime ${v} ${t}`); this.ev.push(['set', v, t]); return this; }
+    linearRampToValueAtTime(v, t) { chk(fin(v, t) && t >= 0, `linRamp ${v} ${t}`); this.ev.push(['lin', v, t]); return this; }
+    exponentialRampToValueAtTime(v, t) { chk(fin(v, t) && v > 0 && t >= 0, `expRamp ${v} ${t}`); this.ev.push(['exp', v, t]); return this; }
+    setTargetAtTime(v, t, tc) { chk(fin(v, t, tc) && tc > 0 && t >= 0, `setTarget ${v} ${t} ${tc}`); this.ev.push(['tgt', v, t, tc]); return this; }
+    cancelScheduledValues() { return this; }
+  }
+  class Node {
+    constructor(ctx, kind) { this.ctx = ctx; this.kind = kind; this.outs = []; }
+    connect(d) { chk(d && (d instanceof Node || d.kind), 'connect to non-node ' + this.kind); this.outs.push(d); return d; }
+    disconnect() { this.outs = []; }
+  }
+  class Ctx {
+    constructor() { this.sampleRate = opts.sr || 48000; this.state = 'running'; this.baseLatency = 0.005; this.outputLatency = 0; this.destination = new Node(this, 'dest'); }
+    get currentTime() { return clock.now; }
+    resume() { return Promise.resolve(); }
+    createGain() { const n = new Node(this, 'gain'); n.gain = new Param(1); return n; }
+    createOscillator() {
+      const n = new Node(this, 'osc'); n.type = 'sine'; n.frequency = new Param(440); n.detune = new Param(0);
+      n.start = t => { chk(fin(t) && t >= 0, 'osc start ' + t); n.t0 = t; const stack = new Error().stack; const fn = (stack.split('\n').slice(2).map(l => (l.match(/at (\w+)/) || [])[1]).find(f => ['keys', 'dist', 'pluck', 'bass', 'tone', 'kick'].includes(f))) || '?'; log.oscs.push({ n, fn, t }); };
+      n.stop = t => { chk(fin(t) && t >= (n.t0 ?? 0), 'osc stop ' + t); };
+      return n;
+    }
+    createBiquadFilter() { const n = new Node(this, 'filt'); n.type = 'lowpass'; n.frequency = new Param(350); n.Q = new Param(1); n.gain = new Param(0); return n; }
+    createWaveShaper() { const n = new Node(this, 'shaper'); n.curve = null; return n; }
+    createDynamicsCompressor() { const n = new Node(this, 'comp'); for (const k of ['threshold', 'ratio', 'attack', 'release', 'knee']) n[k] = new Param(0); return n; }
+    createBuffer(ch, len, sr) { const d = new Float32Array(len); return { getChannelData: () => d, length: len, sampleRate: sr }; }
+    createBufferSource() { const n = new Node(this, 'src'); n.start = (t, o) => { chk(fin(t) && t >= 0, 'src start ' + t); log.sources++; }; n.stop = t => chk(fin(t), 'src stop'); return n; }
+    createAnalyser() { const n = new Node(this, 'analyser'); n.fftSize = 2048; n.getFloatTimeDomainData = b => (opts.signal ? opts.signal(b, this) : b.fill(0)); return n; }
+    createMediaStreamSource() { return new Node(this, 'micsrc'); }
+  }
+  win.AudioContext = Ctx;
+  return { log, clock, Ctx };
+}
+
+function load(opts = {}) {
+  const html = fs.readFileSync(opts.file || require('path').join(__dirname, '..', 'index.html'), 'utf8');
+  let audio;
+  const errs = [];
+  const dom = new JSDOM(html, {
+    runScripts: 'dangerously', pretendToBeVisual: true, url: 'https://example.test/',
+    beforeParse(win) {
+      audio = makeAudio(win, opts);
+      win.addEventListener('error', e => errs.push(String(e.error && e.error.stack || e.message)));
+      win.SpeechSynthesisUtterance = function (t) { this.text = t; };
+      win.speechSynthesis = { spoken: [], speak(u) { this.spoken.push(u.text); }, cancel() {} };
+      if (opts.mic) Object.defineProperty(win.navigator, 'mediaDevices', { value: { getUserMedia: async () => ({ getTracks: () => [{ stop() {} }] }) } });
+      win.HTMLElement.prototype.scrollTo = function () {};
+    },
+  });
+  return { dom, win: dom.window, audio, errs };
+}
+module.exports = { load };
