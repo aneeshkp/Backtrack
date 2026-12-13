@@ -1,10 +1,23 @@
 # Backtrack
 
-A guitar backing track and soloing practice app in one HTML file. Open `index.html` in a browser, pick a key and a style, press play, and solo.
+A guitar backing track and soloing practice app in one HTML file. Open `index.html` in a browser, pick a song or a key and a style, press play, and solo.
 
 ## What it does
 
 - **Backing tracks** generated live in the browser (Web Audio API, no samples, no server): drums, bass and chords.
+- **Song presets**: a dropdown of popular songs that sets the key, chords, tempo, time signature, feel and a suggested scale in one tap. The list (only the chord progression, key, tempo and feel of each song; no recordings, melodies, tabs or lyrics):
+  - Hotel California (Eagles), outro solo: Bm F#7 A E G D Em F#7, B minor, 74 bpm
+  - Sweet Child O' Mine (Guns N' Roses), main solo, first part: Em C B7 Am, E minor, 125 bpm (the record is tuned a half step down, so it sounds in E♭ minor)
+  - Gravity (John Mayer), verse groove: G C in 6/8, G major
+  - Slow Dancing in a Burning Room (John Mayer), intro and verse riff: C#m A E, C♯ minor, 67 bpm
+  - Stairway to Heaven (Led Zeppelin), guitar solo: Am G | F, A minor, 98 bpm
+  - Comfortably Numb (Pink Floyd), outro solo: Bm | A | G Em | Bm, B minor, 64 bpm
+  - Slow 12-bar blues in B, like Red House (Jimi Hendrix), 12/8, 66 bpm (Hendrix tuned a half step down)
+  - Wonderful Tonight (Eric Clapton), intro and solo: G D C D, G major, 96 bpm
+  - Pride and Joy (Stevie Ray Vaughan), 12-bar shuffle in E, 120 bpm (the record is tuned a half step down)
+  - Sultans of Swing (Dire Straits), outro solo: Dm C Bb C, D minor, 148 bpm
+  - Black Magic Woman (Santana), minor blues: Dm7 Am7 Dm7 Gm7 Dm7 A7 Dm7, D minor, 124 bpm
+- **Your own chords**: type a progression such as `Bm F#7 A E G D Em F#7` and it loops it in the chosen style, with the fretboard, chord tones, triads and chord diagrams following each chord. Each chord can last half a bar, one bar or two bars, or mark bars yourself with `|`, as in `Am G | F` (two chords in the first bar, one in the second). It reads major, m, 7, m7, maj7, m7b5, 9, 7b9, m9, add9, 5, sus2, sus4, dim, dim7 and aug, and plays near matches for others (C6 as C, E7#9 as E7, and so on). The scale key is set from your first chord, and you can change it.
 - **12 keys, major or minor**, and nine styles: Blues (12-bar shuffle), Rock, Neo-soul blues, Pop, Jazz (ii-V-I), Funk, Reggae, Metal and Ballad.
 - **Time signatures**: 4/4, 3/4, 6/8 and 12/8, with a beat indicator and an optional one-bar count-in.
 - **Solo fretboard** (the main view): the scale to play for the chosen key and style, with roots and the notes of the chord playing right now highlighted as the chords change. Scales include minor and major pentatonic, blues, major + minor pentatonic mixed (shown in two colours), major, natural minor, Dorian, Mixolydian and harmonic minor. Positions 1 to 5 focus on one box at a time.
@@ -41,4 +54,4 @@ npm install
 npm test
 ```
 
-`test-theory.js` plays every style in every key, mode and time signature through a validating Web Audio mock and checks that every chord note and bass note fits the chord, that every chord diagram, triad shape, scale position and demo lick is musically correct, and that the interface renders every combination without errors. `test-coach.js` checks pitch detection on synthetic guitar tones from E2 to D6 and runs the coach end to end with a simulated microphone (in time, wrong notes, late and early).
+`test-theory.js` plays every style in every key, mode and time signature through a validating Web Audio mock and checks that every chord note and bass note fits the chord, that every chord diagram, triad shape, scale position and demo lick is musically correct, and that the interface renders every combination without errors. `test-coach.js` checks pitch detection on synthetic guitar tones from E2 to D6 and runs the coach end to end with a simulated microphone (in time, wrong notes, late and early). `test-songs.js` checks the chord reader, the bar layouts, every song preset's chords, key, tempo and scale, plays each preset and many typed progressions in every style and time signature to check that every note fits the chord sounding at that moment (including chords that change mid-bar), checks the shapes and triads for sus, dim and aug chords, and drives the dropdown and the chord box.
