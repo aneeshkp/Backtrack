@@ -56,6 +56,7 @@ function load(opts = {}) {
       win.speechSynthesis = { spoken: [], speak(u) { this.spoken.push(u.text); }, cancel() {} };
       if (opts.mic) Object.defineProperty(win.navigator, 'mediaDevices', { value: { getUserMedia: async () => ({ getTracks: () => [{ stop() {} }] }) } });
       win.HTMLElement.prototype.scrollTo = function () {};
+      if (opts.storage) for (const [k, v] of Object.entries(opts.storage)) win.localStorage.setItem(k, v);
     },
   });
   return { dom, win: dom.window, audio, errs };

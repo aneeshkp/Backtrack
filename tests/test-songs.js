@@ -144,7 +144,21 @@ for (const s of BT.SONGS) {
   ok(!$('#offc').hidden, 'back button shown ' + s.id);
 }
 // changing style keeps the song chords
-$('#g-funk').click(); ok(BT.st.custom.on && BT.prog().map(c => c.name).join(' ') === want.bmw, 'style change keeps chords');
+const styleProg = () => BT.prog().map(c => c.name).join(' ') === BT.G[BT.st.genre][BT.st.minor ? 'min' : 'maj'].map(([o, q]) => BT.tableFor(BT.st.key, BT.st.minor)[(BT.st.key + o) % 12] + ({ maj: '', min: 'm', '7': '7', m7: 'm7', maj7: 'maj7', m7b5: 'm7♭5', '9': '9', '7b9': '7♭9', m9: 'm9', add9: 'add9', '5': '5' })[q]).join(' ');
+ok(/Black Magic Woman/.test($('#info').textContent), 'top bar names the song: ' + $('#info').textContent);
+// every way back to the style's own chords works
+const pick = id => { sel.value = id; sel.dispatchEvent(new win.Event('change')); };
+pick('bmw'); $('#g-funk').click(); ok(!BT.st.custom.on && styleProg() && sel.value === '' && $('#offc').hidden, 'style change goes back to the style chords');
+pick('bmw'); $('#k4').click(); ok(!BT.st.custom.on && styleProg() && BT.st.key === 4, 'key change goes back to the style chords');
+pick('bmw'); $('#m-maj').click(); ok(!BT.st.custom.on && styleProg() && !BT.st.minor, 'major/minor change goes back to the style chords');
+pick('bmw'); pick(''); ok(!BT.st.custom.on && styleProg() && $('#offc').hidden, 'No song option goes back to the style chords');
+ok(sel.options[0].textContent === "No song: play the style's own chords", 'blank option label: ' + sel.options[0].textContent);
+pick('bmw'); ok(!$('#offc').hidden && $('#offc').textContent === 'Back to styles', 'Back to styles button shows with a song');
+$('#offc').click(); ok(!BT.st.custom.on && styleProg() && $('#offc').hidden && sel.value === '', 'Back to styles button');
+ok(!/Black Magic/.test($('#info').textContent), 'top bar no longer names the song');
+// while playing, the switch back happens at the next bar
+pick('bmw'); $('#play').click(); $('#offc').click(); ok(!BT.st.custom.on && styleProg(), 'reset while playing'); $('#play').click();
+pick('bmw');
 // typed chords set the key from the first chord and start playing
 $('#chords').value = 'F#m D A E'; $('#usec').click();
 ok(BT.st.key === 6 && BT.st.minor === true && BT.st.custom.on && BT.st.custom.song === '', 'typed chords: key F# minor');
@@ -162,6 +176,15 @@ ok($('#len-2').getAttribute('aria-pressed') === 'true' && $('#len-1').getAttribu
 $('#offc').click(); ok(!BT.st.custom.on && $('#offc').hidden && BT.prog().length === BT.G[BT.st.genre][BT.st.minor ? 'min' : 'maj'].length, 'back to style chords');
 // UI frame handles mid-bar chord change events
 sel.value = 'numb'; sel.dispatchEvent(new win.Event('change'));
+// a saved song or typed chords never come back on reload
+{
+  const saved = JSON.stringify(Object.assign({}, JSON.parse(win.localStorage.getItem('backtrack1')), { custom: { on: true, text: 'Dm7 Am7', len: 1, song: 'bmw' } }));
+  const r = load({ storage: { backtrack1: saved } }), B2 = r.win.BT;
+  ok(!B2.st.custom.on && B2.st.custom.song === '' && B2.prog().bars.length === B2.G[B2.st.genre][B2.st.minor ? 'min' : 'maj'].length, 'reload starts on the style chords');
+  ok(r.win.document.querySelector('#preset').value === '' && r.win.document.querySelector('#offc').hidden, 'reload shows no song');
+  ok(r.win.document.querySelector('#chords').value === 'Dm7 Am7', 'typed chords text is kept for next time');
+  ok(r.errs.length === 0, 'reload errors ' + r.errs.join('|')); r.win.close();
+}
 ok(audio.log.errors.length === 0, 'audio param errors: ' + audio.log.errors.slice(0, 5).join(' | '));
 ok(errs.length === 0, 'script errors: ' + errs.join(' | '));
 console.log(JSON.stringify({ presets: BT.SONGS.length, sequencerRuns: runs, checks, fails: fails.length }));

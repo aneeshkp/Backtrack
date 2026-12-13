@@ -103,7 +103,7 @@ input[type=range]{width:100%;height:44px;accent-color:var(--acc);margin:0}
 .sel{width:100%;min-height:50px;border-radius:12px;border:1px solid var(--gold);background:var(--deep);color:var(--ink);font:600 16px Inter,sans-serif;padding:0 12px}
 .txt{flex:1;min-height:50px;border-radius:12px;border:1px solid var(--line);background:var(--deep);color:var(--ink);font:500 17px Oswald,'Arial Narrow',sans-serif;letter-spacing:.02em;padding:0 12px}
 .txt::placeholder{color:#8a6a68}
-#usec{flex:none;min-height:50px}
+#usec,#offc{flex:none;min-height:50px}
 #cmsg.bad{color:var(--bad)}
 .lbl{display:block;font-size:14px;color:var(--mute);margin:12px 0 6px}
 #songs .chips{margin:10px 0 0}
@@ -122,13 +122,12 @@ input[type=range]{width:100%;height:44px;accent-color:var(--acc);margin:0}
 
   <section class="card" id="songs">
     <h2>Songs and your own chords</h2>
-    <select id="preset" class="sel" aria-label="Song presets"></select>
+    <div class="row"><select id="preset" class="sel" aria-label="Song presets"></select><button class="big2 alt" id="offc" hidden>Back to styles</button></div>
     <p class="small" id="presetTip">Pick a song to load its key, chords, tempo and feel, then press play.</p>
     <label class="lbl" for="chords">Or type your own chords</label>
     <div class="row"><input id="chords" class="txt" type="text" autocomplete="off" autocapitalize="off" spellcheck="false" enterkeyhint="go" placeholder="Bm F#7 A E G D Em F#7"><button class="big2" id="usec">Play these</button></div>
     <div class="chips" id="lens"><span>Each chord lasts</span><button class="chip" id="len-h" data-len=".5">Half a bar</button><button class="chip" id="len-1" data-len="1">1 bar</button><button class="chip" id="len-2" data-len="2">2 bars</button></div>
-    <p class="small" id="cmsg">Mark bars with | to mix lengths, like Am G | F. Your chords keep playing when you change the style or tempo.</p>
-    <div class="chips"><button class="chip" id="offc" hidden>Back to the style's own chords</button></div>
+    <p class="small" id="cmsg">Mark bars with | to mix lengths, like Am G | F. Picking a style or key goes back to the style's own chords.</p>
   </section>
 
   <section class="card" id="solo">
@@ -266,7 +265,7 @@ const LICKS=[[[0,1],[1,1],[2,1],[3,1],[4,2],[3,1],[4,1],[5,4],[4,1],[3,1],[2,2]]
  [[4,3],[3,1],[2,2],[0,2],[-1,1],[0,1],[2,2],[0,4]]];
 
 let st={key:9,minor:true,genre:'blues',meter:'4/4',bpm:92,scale:'blues',pos:0,view:'scale',set:0,mix:{drums:.8,bass:.8,chords:.7},count:true,tol:'relaxed',auto:true,custom:{on:false,text:'',len:1,song:''}};
-try{const s=JSON.parse(localStorage.getItem('backtrack1')||'null');if(s&&G[s.genre]&&METERS[s.meter]&&SCALES[s.scale])st=Object.assign(st,s,{mix:Object.assign({},st.mix,s.mix),custom:Object.assign({},st.custom,s.custom&&typeof s.custom==='object'?s.custom:{})})}catch(e){}
+try{const s=JSON.parse(localStorage.getItem('backtrack1')||'null');if(s&&G[s.genre]&&METERS[s.meter]&&SCALES[s.scale])st=Object.assign(st,s,{mix:Object.assign({},st.mix,s.mix),custom:Object.assign({},st.custom,s.custom&&typeof s.custom==='object'?s.custom:{},{on:false,song:''})})}catch(e){}
 const save=()=>{try{localStorage.setItem('backtrack1',JSON.stringify(st))}catch(e){}};
 const tbl=()=>tableFor(st.key,st.minor);
 const pcOf=n=>((n%12)+12)%12;
@@ -417,7 +416,7 @@ const chordEl=$('#chord'),nextEl=$('#next'),fb=$('#fb');
 let lastP=null,curSlot=-1,liveMidi=null,liveOk=null,demoMark=null;
 function playUI(){$('#play').classList.toggle('on',playing);$('#play').setAttribute('aria-label',playing?'Stop':'Play');$('#pic').setAttribute('d',playing?'M6 6h12v12H6z':'M7 4.5v15l12.5-7.5z')}
 function dots(on){const m=METERS[st.meter],el=$('#dots');if(el.children.length!==m.B)el.innerHTML=Array.from({length:m.B},(_,i)=>`<i class="${i?'':'one'}"></i>`).join('');[...el.children].forEach((d,i)=>d.classList.toggle('on',i===on))}
-function info(){$('#info').textContent=`${keyName()} · ${G[st.genre].n} · ${st.meter} · ${st.bpm} bpm`;$('#keyv').textContent=keyName();$('#bpmv').textContent=st.bpm+' bpm';$('#bpm').value=st.bpm}
+function info(){const sg=st.custom.on&&SONGS.find(x=>x.id===st.custom.song);$('#info').textContent=`${sg?sg.n.replace(/ \(.*$/,''):st.custom.on?'Your chords':keyName()} · ${G[st.genre].n} · ${st.meter} · ${st.bpm} bpm`;$('#keyv').textContent=keyName();$('#bpmv').textContent=st.bpm+' bpm';$('#bpm').value=st.bpm}
 function setChord(ch,nx){curChord=ch;chordEl.textContent=ch.name;nextEl.textContent=nx?'Next: '+nx.name:'';
  $('#cb1').innerHTML=boxSvg(shapeFor(ch.r,ch.q),ch.r,'');$('#cb1n').textContent='Now: '+ch.name;
  if(nx){$('#cb2').innerHTML=boxSvg(shapeFor(nx.r,nx.q),nx.r,'s');$('#cb2n').textContent='Next: '+nx.name}renderFret()}
@@ -486,13 +485,14 @@ function refresh(){renderKeys();renderGenres();renderCustom();info();renderStrum
 $('#play').onclick=()=>playing?stop():start();
 const CMSG=$('#cmsg').textContent;
 function cmsg(m,bad){const el=$('#cmsg');el.textContent=m||CMSG;el.classList.toggle('bad',!!bad)}
-function renderCustom(){const sel=$('#preset');if(sel.options.length<2)sel.innerHTML='<option value="">Pick a song…</option>'+SONGS.map(x=>`<option value="${x.id}">${x.n}: ${x.sec}</option>`).join('');
+function renderCustom(){const sel=$('#preset');if(sel.options.length<2)sel.innerHTML='<option value="">No song: play the style\'s own chords</option>'+SONGS.map(x=>`<option value="${x.id}">${x.n}: ${x.sec}</option>`).join('');
  const song=st.custom.on&&SONGS.find(x=>x.id===st.custom.song);sel.value=song?song.id:'';
  $('#presetTip').textContent=song?`${song.tip} ${tableFor(song.key,song.minor)[song.key]} ${song.minor?'minor':'major'}, ${song.m}, about ${song.bpm} bpm.`:'Pick a song to load its key, chords, tempo and feel, then press play.';
  if(document.activeElement!==$('#chords'))$('#chords').value=st.custom.text;
  $('#lens').querySelectorAll('[data-len]').forEach(b=>b.setAttribute('aria-pressed',+b.dataset.len===+st.custom.len));
  $('#offc').hidden=!st.custom.on}
-$('#preset').onchange=e=>{const x=SONGS.find(y=>y.id===e.target.value);if(!x)return;
+function clearSong(){st.custom.on=false;st.custom.song='';cmsg()}
+$('#preset').onchange=e=>{const x=SONGS.find(y=>y.id===e.target.value);if(!x){clearSong();refresh();toast(playing?'Back to the style. Its chords start at the next bar.':'Back to the style\'s own chords.');return}
  Object.assign(st,{key:x.key,minor:x.minor,genre:x.g,meter:x.m,bpm:x.bpm,scale:x.sc,pos:0});st.custom={on:true,text:x.text,len:x.len,song:x.id};
  $('#chords').value=x.text;cmsg();refresh();toast(playing?'Loaded. The new chords start at the next bar.':'Loaded. Press play.')};
 function useChords(){const txt=$('#chords').value.trim(),p=parseProg(txt,st.custom.len);if(p.err){cmsg(p.err,true);return}
@@ -503,10 +503,10 @@ function useChords(){const txt=$('#chords').value.trim(),p=parseProg(txt,st.cust
 $('#usec').onclick=useChords;
 $('#chords').onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();useChords()}};
 $('#lens').onclick=e=>{const b=e.target.closest('[data-len]');if(!b)return;st.custom.len=+b.dataset.len;if(st.custom.on&&parseProg(st.custom.text,st.custom.len).err)st.custom.on=false;refresh()};
-$('#offc').onclick=()=>{st.custom.on=false;st.custom.song='';cmsg();refresh()};
-$('#keys').onclick=e=>{const b=e.target.closest('[data-k]');if(!b)return;st.key=+b.dataset.k;refresh()};
-$('#mode').onclick=e=>{const b=e.target.closest('[data-m]');if(!b)return;st.minor=b.dataset.m==='1';st.scale=G[st.genre].sc[st.minor?'min':'maj'];refresh()};
-$('#genres').onclick=e=>{const b=e.target.closest('[data-g]');if(!b)return;st.genre=b.dataset.g;st.bpm=defBpm();st.scale=G[st.genre].sc[st.minor?'min':'maj'];refresh()};
+$('#offc').onclick=()=>{clearSong();refresh();toast(playing?'Back to the style. Its chords start at the next bar.':'Back to the style\'s own chords.')};
+$('#keys').onclick=e=>{const b=e.target.closest('[data-k]');if(!b)return;st.key=+b.dataset.k;clearSong();refresh()};
+$('#mode').onclick=e=>{const b=e.target.closest('[data-m]');if(!b)return;st.minor=b.dataset.m==='1';clearSong();st.scale=G[st.genre].sc[st.minor?'min':'maj'];refresh()};
+$('#genres').onclick=e=>{const b=e.target.closest('[data-g]');if(!b)return;st.genre=b.dataset.g;clearSong();st.bpm=defBpm();st.scale=G[st.genre].sc[st.minor?'min':'maj'];refresh()};
 $('#meters').onclick=e=>{const b=e.target.closest('[data-me]');if(!b)return;st.meter=b.dataset.me;st.bpm=defBpm();refresh()};
 $('#scales').onclick=e=>{const b=e.target.closest('[data-sc]');if(!b)return;st.scale=b.dataset.sc;renderSolo();save()};
 $('#poss').onclick=e=>{const b=e.target.closest('[data-p]');if(!b)return;st.pos=+b.dataset.p;renderSolo();scrollFret();save()};
