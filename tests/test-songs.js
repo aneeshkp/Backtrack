@@ -40,11 +40,13 @@ for (const S of [12, 16, 24]) {
 
 // 3. Presets: chords, key, feel and scale are consistent
 const want = {
-  hotel: 'Bm F♯7 A E G D Em F♯7', scom: 'Em C B7 Am', gravity: 'G C', sdbr: 'C♯m A E', stairway: 'Am G F', numb: 'Bm A G Em Bm',
-  redhouse: 'B7 B7 B7 B7 E7 E7 B7 B7 F♯7 E7 B7 F♯7', wonderful: 'G D C D', pride: 'E7 E7 E7 E7 A7 A7 E7 E7 B7 A7 E7 B7', sultans: 'Dm C B♭ C',
+  hotel: 'Bm F♯7 A E G D Em F♯7', scom: 'E♭m B B♭7 A♭m', gravity: 'G C', sdbr: 'C♯m A E', stairway: 'Am G F', numb: 'Bm A G Em Bm',
+  redhouse: 'B♭7 B♭7 B♭7 B♭7 E♭7 E♭7 B♭7 B♭7 F7 E♭7 B♭7 F7', wonderful: 'G D C D', pride: 'E♭7 E♭7 E♭7 E♭7 A♭7 A♭7 E♭7 E♭7 B♭7 A♭7 E♭7 B♭7', sultans: 'Dm C B♭ C',
   bmw: 'Dm7 Dm7 Am7 Am7 Dm7 Dm7 Gm7 Gm7 Dm7 A7 Dm7 Dm7',
+  watchtower: 'Cm B♭ A♭ B♭', alabama: 'D C G', knockin: 'G D Am G D C', californication: 'Am F Am F C G F Dm', purplerain: 'B♭ Gm F E♭',
+  thrill: 'Bm7 Bm7 Bm7 Bm7 Em7 Em7 Bm7 Bm7 Gmaj7 F♯7 Bm7 Bm7',
 };
-ok(BT.SONGS.length === 11, 'eleven presets');
+ok(BT.SONGS.length === 17, 'seventeen presets');
 for (const s of BT.SONGS) {
   const p = BT.parseProg(s.text, s.len);
   ok(!p.err, `preset ${s.id} reads: ${p.err}`); if (p.err) continue;
@@ -60,7 +62,7 @@ for (const s of BT.SONGS) {
   for (const c of p) ok(scale.includes(pc(c.r - s.key)), `preset ${s.id} chord ${c.name} root outside the key`);
 }
 const bpms = Object.fromEntries(BT.SONGS.map(s => [s.id, s.bpm]));
-ok(bpms.hotel === 74 && bpms.wonderful === 96 && bpms.stairway === 98 && bpms.bmw === 124 && bpms.sultans === 148 && bpms.scom === 125 && bpms.pride === 120 && bpms.redhouse === 66, 'reference tempos ' + J(bpms));
+ok(bpms.hotel === 74 && bpms.wonderful === 96 && bpms.stairway === 98 && bpms.bmw === 124 && bpms.sultans === 148 && bpms.scom === 125 && bpms.pride === 120 && bpms.redhouse === 66 && bpms.watchtower === 113 && bpms.alabama === 98 && bpms.californication === 95 && bpms.thrill === 90, 'reference tempos ' + J(bpms));
 
 // 4. Sequencer: chord and bass notes always belong to the chord sounding at that step
 const ctx = new win.AudioContext(); BT.setAc(ctx);
@@ -76,7 +78,7 @@ function sweep(label, setup) {
     const a = BT.chordAt(p, bar, s, m.S), ch = p[a.i], tones = BT.Q[ch.q].map(i => pc(ch.r + i));
     for (const o of audio.log.oscs.slice(before)) {
       const mm = midi(o.n.frequency.value);
-      if (['keys', 'dist', 'pluck'].includes(o.fn)) ok(tones.includes(pc(Math.round(mm))) || tones.includes(pc(Math.round(midi(o.n.frequency.value / 3)))), `${label}: ${ch.name} chord note midi ${mm.toFixed(1)} via ${o.fn}`);
+      if (['keys', 'dist', 'pluck'].includes(o.fn)) ok(tones.includes(pc(Math.round(mm))) || (o.fn === 'dist' && P.c[s] === '6' && pc(Math.round(mm) - ch.r) === 9) || tones.includes(pc(Math.round(midi(o.n.frequency.value / 3)))), `${label}: ${ch.name} chord note midi ${mm.toFixed(1)} via ${o.fn}`);
       if (o.fn === 'bass') {
         const rel = pc(Math.round(mm) - ch.r), walk = P.bb.includes('W') && s % m.SB === 0 && s / m.SB === m.B - 1;
         ok(mm > 27.5 && mm < 54, `${label} bass range`);
@@ -92,6 +94,30 @@ function sweep(label, setup) {
 for (const s of BT.SONGS) sweep('preset ' + s.id, () => { Object.assign(BT.st, { key: s.key, minor: s.minor, genre: s.g, meter: s.m, bpm: s.bpm, scale: s.sc }); BT.st.custom = { on: true, text: s.text, len: s.len, song: s.id }; });
 for (const txt of extra) for (const g of Object.keys(BT.G)) for (const me of Object.keys(BT.METERS)) for (const len of [.5, 1, 2])
   sweep(`custom "${txt}" ${g} ${me} len${len}`, () => { Object.assign(BT.st, { genre: g, meter: me, bpm: BT.G[g].bpm, key: 0, minor: false }); BT.st.custom = { on: true, text: txt, len, song: '' }; });
+// per-song grooves: each one fits its meter, uses known pattern letters and plays in the song's own style only
+{
+  const known = { k: /^[x.]+$/, s: /^[xgr.]+$/, h: /^[x.]+$/, r: /^[x.]+$/, c: /^[Xxm56.]+$/, ar: /^[a.]+$/ };
+  for (const s of BT.SONGS) {
+    ok(!!s.gv, `preset ${s.id} has its own groove`); if (!s.gv) continue;
+    const S = BT.METERS[s.m].S;
+    for (const [k, re] of Object.entries(known)) if (s.gv[k]) ok(s.gv[k].length === S && re.test(s.gv[k]), `preset ${s.id} groove ${k} fits ${s.m}`);
+    if (s.gv.b) ok(s.gv.bb.length === S && s.gv.bb.every(x => ['.', 'R', '3', '5', '6', 'b7', '8', 'W'].includes(x)), `preset ${s.id} bass line fits ${s.m}`);
+    ok(!s.gv.ci || ['strum', 'crunch', 'dist', 'organ', 'epiano', 'piano', 'clav', 'skank'].includes(s.gv.ci), `preset ${s.id} instrument ${s.gv.ci}`);
+    Object.assign(BT.st, { key: s.key, minor: s.minor, genre: s.g, meter: s.m, bpm: s.bpm }); BT.st.custom = { on: true, text: s.text, len: s.len, song: s.id };
+    const mine = J(BT.pat()); ok(Object.entries(s.gv).every(([k, v]) => J(BT.pat()[k]) === J(v)), `preset ${s.id} plays its own groove`);
+    const other = Object.keys(BT.G).find(g => g !== s.g); BT.st.genre = other; ok(J(BT.pat()) === J(Object.assign({}, BT.G[other], s.m === '4/4' ? {} : {})) || J(BT.pat()) !== mine, `preset ${s.id} groove left out in another style`);
+    BT.st.custom.on = false; const plain = J(BT.pat()); BT.st.custom.on = true; ok(J(BT.pat()) === plain, `preset ${s.id} groove left out in another style (same as no song)`);
+    BT.st.genre = s.g; BT.st.custom = { on: true, text: s.text, len: s.len, song: '' }; const typed = J(BT.pat()); BT.st.custom.on = false; ok(typed === J(BT.pat()) && typed !== mine, `preset ${s.id} groove left out for typed chords`);
+  }
+  // the distorted songs really play full distorted chords, and Pride and Joy plays the boogie
+  const play = id => { const s = BT.SONGS.find(x => x.id === id); Object.assign(BT.st, { key: s.key, minor: s.minor, genre: s.g, meter: s.m, bpm: s.bpm }); BT.st.custom = { on: true, text: s.text, len: s.len, song: id };
+    audio.log.oscs.length = 0; BT.reset(); const m = BT.METERS[s.m], sd = 60 / s.bpm / m.SB; let t = 1; for (let i = 0; i < m.S; i++) { const b = audio.log.oscs.length; BT.sched(t); BT.adv(); t += sd; } return audio.log.oscs.filter(o => o.fn === 'dist'); };
+  let d = play('scom'); const first = d.filter(o => o.t === d[0].t).map(o => pc(Math.round(midi(o.n.frequency.value)) - 3));
+  ok(first.includes(0) && first.includes(3) && first.includes(7), 'Sweet Child plays a full distorted E♭ minor chord: ' + J([...new Set(first)]));
+  d = play('pride'); const rels = new Set(d.map(o => pc(Math.round(midi(o.n.frequency.value)) - 3)));
+  ok(rels.has(0) && rels.has(7) && rels.has(9) && rels.size === 3, 'Pride and Joy boogie plays root, 5th and 6th: ' + J([...rels]));
+  ok(play('bmw').length === 0, 'Black Magic Woman uses organ, not distortion');
+}
 // note lengths never ring past a chord change: every chord/bass note starting before a mid-bar change ends by it
 {
   Object.assign(BT.st, { genre: 'ballad', meter: '4/4', bpm: 70 }); BT.st.custom = { on: true, text: 'C Am', len: .5, song: '' };
@@ -132,7 +158,7 @@ ok(sh(11, 'dim') === J([null, 2, 3, 4, 3, null]), 'Bdim ' + sh(11, 'dim'));
 // 6. UI: pick each preset, type chords, errors, lengths, back to style
 const $ = s => win.document.querySelector(s), doc = win.document;
 const sel = $('#preset');
-ok(sel.options.length === 12, 'dropdown has a blank and 11 songs');
+ok(sel.options.length === 18, 'dropdown has a blank and 17 songs');
 for (const s of BT.SONGS) {
   sel.value = s.id; sel.dispatchEvent(new win.Event('change'));
   ok(BT.st.key === s.key && BT.st.minor === s.minor && BT.st.genre === s.g && BT.st.meter === s.m && BT.st.bpm === s.bpm && BT.st.scale === s.sc && BT.st.custom.on && BT.st.custom.song === s.id, 'preset applied ' + s.id);
@@ -145,7 +171,7 @@ for (const s of BT.SONGS) {
 }
 // changing style keeps the song chords
 const styleProg = () => BT.prog().map(c => c.name).join(' ') === BT.G[BT.st.genre][BT.st.minor ? 'min' : 'maj'].map(([o, q]) => BT.tableFor(BT.st.key, BT.st.minor)[(BT.st.key + o) % 12] + ({ maj: '', min: 'm', '7': '7', m7: 'm7', maj7: 'maj7', m7b5: 'm7♭5', '9': '9', '7b9': '7♭9', m9: 'm9', add9: 'add9', '5': '5' })[q]).join(' ');
-ok(/Black Magic Woman/.test($('#info').textContent), 'top bar names the song: ' + $('#info').textContent);
+ok(/The Thrill Is Gone/.test($("#info").textContent), "top bar names the last song picked: " + $("#info").textContent);
 // every way back to the style's own chords works
 const pick = id => { sel.value = id; sel.dispatchEvent(new win.Event('change')); };
 pick('bmw'); $('#g-funk').click(); ok(!BT.st.custom.on && styleProg() && sel.value === '' && $('#offc').hidden, 'style change goes back to the style chords');
