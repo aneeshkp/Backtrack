@@ -206,9 +206,18 @@ sel.value = 'numb'; sel.dispatchEvent(new win.Event('change'));
 {
   const saved = JSON.stringify(Object.assign({}, JSON.parse(win.localStorage.getItem('backtrack1')), { custom: { on: true, text: 'Dm7 Am7', len: 1, song: 'bmw' } }));
   const r = load({ storage: { backtrack1: saved } }), B2 = r.win.BT;
-  ok(!B2.st.custom.on && B2.st.custom.song === '' && B2.prog().bars.length === B2.G[B2.st.genre][B2.st.minor ? 'min' : 'maj'].length, 'reload starts on the style chords');
-  ok(r.win.document.querySelector('#preset').value === '' && r.win.document.querySelector('#offc').hidden, 'reload shows no song');
+  // resume: the song comes back, and it can always be turned off
+  ok(B2.st.custom.on && B2.st.custom.song === 'bmw' && B2.prog().length === 2, 'reload resumes the last song');
+  ok(r.win.document.querySelector('#preset').value === 'bmw' && !r.win.document.querySelector('#offc').hidden, 'reload shows the song and Back to styles');
   ok(r.win.document.querySelector('#chords').value === 'Dm7 Am7', 'typed chords text is kept for next time');
+  r.win.document.querySelector('#offc').click();
+  ok(!B2.st.custom.on && B2.st.custom.song === '' && B2.prog().bars.length === B2.G[B2.st.genre][B2.st.minor ? 'min' : 'maj'].length && r.win.document.querySelector('#preset').value === '', 'resumed song is not stuck: Back to styles works');
+  const r2 = load({ storage: { backtrack1: saved } }), sel2 = r2.win.document.querySelector('#preset');
+  sel2.value = ''; sel2.dispatchEvent(new r2.win.Event('change'));
+  ok(!r2.win.BT.st.custom.on && r2.win.document.querySelector('#offc').hidden, 'resumed song is not stuck: No song in the list works'); r2.win.close();
+  const bad = JSON.stringify(Object.assign(JSON.parse(saved), { custom: { on: true, text: 'Zz9 Q', len: 1, song: 'nope' } }));
+  const r3 = load({ storage: { backtrack1: bad } });
+  ok(!r3.win.BT.st.custom.on && r3.win.BT.st.custom.song === '' && r3.errs.length === 0, 'unreadable saved chords fall back to the style'); r3.win.close();
   ok(r.errs.length === 0, 'reload errors ' + r.errs.join('|')); r.win.close();
 }
 ok(audio.log.errors.length === 0, 'audio param errors: ' + audio.log.errors.slice(0, 5).join(' | '));

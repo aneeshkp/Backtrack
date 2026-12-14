@@ -3,7 +3,7 @@ const fs = require('fs');
 const { JSDOM } = require('jsdom');
 
 function makeAudio(win, opts = {}) {
-  const log = { oscs: [], errors: [], sources: 0 };
+  const log = { oscs: [], errors: [], sources: 0, smp: [] };
   const clock = opts.clock || { now: 0 };
   const chk = (ok, msg) => { if (!ok) { log.errors.push(msg + ' @' + new Error().stack.split('\n')[3]); } };
   const fin = (...a) => a.every(Number.isFinite);
@@ -36,8 +36,10 @@ function makeAudio(win, opts = {}) {
     createBiquadFilter() { const n = new Node(this, 'filt'); n.type = 'lowpass'; n.frequency = new Param(350); n.Q = new Param(1); n.gain = new Param(0); return n; }
     createWaveShaper() { const n = new Node(this, 'shaper'); n.curve = null; return n; }
     createDynamicsCompressor() { const n = new Node(this, 'comp'); for (const k of ['threshold', 'ratio', 'attack', 'release', 'knee']) n[k] = new Param(0); return n; }
-    createBuffer(ch, len, sr) { const d = new Float32Array(len); return { getChannelData: () => d, length: len, sampleRate: sr }; }
-    createBufferSource() { const n = new Node(this, 'src'); n.start = (t, o) => { chk(fin(t) && t >= 0, 'src start ' + t); log.sources++; }; n.stop = t => chk(fin(t), 'src stop'); return n; }
+    createBuffer(ch, len, sr) { const d = new Float32Array(len); return { getChannelData: () => d, length: len, sampleRate: sr, duration: len / sr }; }
+    createBufferSource() { const n = new Node(this, 'src'); n.playbackRate = new Param(1); n.start = (t, o) => { chk(fin(t) && t >= 0, 'src start ' + t); log.sources++; if (n.buffer && n.buffer.tag) { log.smp.push({ tag: n.buffer.tag, t, n }); n.t0 = t; } }; n.stop = t => chk(fin(t) && t >= (n.t0 ?? 0), 'src stop ' + t); return n; }
+    createMediaStreamDestination() { const n = new Node(this, 'mdest'); n.stream = { id: 'mix' }; log.mdest = n; return n; }
+    decodeAudioData(b) { return Promise.resolve(this.createBuffer(1, 100, 48000)); }
     createAnalyser() { const n = new Node(this, 'analyser'); n.fftSize = 2048; n.getFloatTimeDomainData = b => (opts.signal ? opts.signal(b, this) : b.fill(0)); return n; }
     createMediaStreamSource() { return new Node(this, 'micsrc'); }
   }
@@ -61,6 +63,15 @@ function load(opts = {}) {
       if (opts.micFail) Object.defineProperty(win.navigator, 'mediaDevices', { value: { getUserMedia: async () => { throw new win.DOMException('Permission denied', 'NotAllowedError'); } } });
       if (opts.mic) Object.defineProperty(win.navigator, 'mediaDevices', { value: { getUserMedia: async () => ({ getTracks: () => [{ stop() {} }] }) } });
       win.HTMLElement.prototype.scrollTo = function () {};
+      if (opts.recorder) {
+        win.MediaRecorder = class { constructor(stream, o) { this.stream = stream; this.mimeType = (o && o.mimeType) || 'audio/webm'; this.state = 'inactive'; opts.recorder.made = (opts.recorder.made || 0) + 1; opts.recorder.last = this; }
+          static isTypeSupported(t) { return (opts.recorder.types || ['audio/mp4']).includes(t); }
+          start() { this.state = 'recording'; }
+          stop() { this.state = 'inactive'; this.ondataavailable && this.ondataavailable({ data: new win.Blob(['abc'], { type: this.mimeType }) }); setTimeout(() => this.onstop && this.onstop(), 0); } };
+        win.URL.createObjectURL = b => 'blob:take-' + (opts.recorder.urls = (opts.recorder.urls || 0) + 1);
+        win.URL.revokeObjectURL = () => {};
+      }
+      if (opts.fetch) win.fetch = opts.fetch;
       if (opts.storage) for (const [k, v] of Object.entries(opts.storage)) win.localStorage.setItem(k, v);
     },
   });
