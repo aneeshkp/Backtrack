@@ -138,6 +138,18 @@ h3.sub:first-of-type{margin-top:4px}
 .take .row a,.take .row button{flex:1;text-align:center;text-decoration:none;color:var(--ink)}
 #recb.on{background:var(--bad);color:#fff}
 #instb{margin-top:8px}
+#lessons .chip{font-size:14px}
+#lsTitle{font:600 22px/1.2 Oswald,'Arial Narrow',sans-serif;color:var(--ink);margin:12px 0 6px}
+#lsIdea{margin:0 0 6px;font-size:16px;line-height:1.45}
+#lsTry{margin:0 0 10px}
+#lsLive{display:flex;align-items:center;gap:10px;margin:0 0 10px}
+#lsPhase{font:600 17px Inter,sans-serif;color:var(--gold)}
+#lsPhase.you{color:var(--ok)}
+#lsTab{font:600 16px/1.4 Oswald,'Arial Narrow',sans-serif;letter-spacing:.03em;color:var(--maj);margin:0 0 10px;min-height:1em}
+#lsFb{margin-top:10px;padding:10px 12px;border-radius:12px;background:var(--deep);border:1px solid var(--line);font-size:15px;line-height:1.4}
+#lsFb.ok{border-color:var(--ok)}#lsFb.bad{border-color:var(--min)}
+#lsFb[hidden]{display:none}
+#lsMic{width:100%;margin-top:10px}
 .sel{width:100%;min-height:50px;border-radius:12px;border:1px solid var(--gold);background:var(--deep);color:var(--ink);font:600 16px Inter,sans-serif;padding:0 12px}
 .txt{flex:1;min-height:50px;border-radius:12px;border:1px solid var(--line);background:var(--deep);color:var(--ink);font:500 17px Oswald,'Arial Narrow',sans-serif;letter-spacing:.02em;padding:0 12px}
 .txt::placeholder{color:#8a6a68}
@@ -217,6 +229,20 @@ h3.sub:first-of-type{margin-top:4px}
     <div class="legend" id="legend"></div>
     <p class="tip" id="tipx"></p>
     <p class="tip" id="movex"></p>
+  </section>
+
+  <section class="card" id="learn">
+    <h2>Learn: build a solo from the scale</h2>
+    <div class="chips" id="lessons"></div>
+    <div id="lsTitle">1. Three notes</div>
+    <p id="lsIdea"></p>
+    <p class="small" id="lsTry"></p>
+    <div id="lsLive" hidden><span id="lsPhase">Get ready</span></div>
+    <div id="lsTab"></div>
+    <div class="grid2"><button id="lsGo" class="big2">Start lesson</button><button id="lsNew" class="big2 alt">New example</button></div>
+    <button id="lsMic" class="big2 alt">Check me with the mic</button>
+    <div id="lsFb" hidden></div>
+    <p class="small">The example plays over the backing track, then the next bars are yours. The numbers on the fretboard above show the example's notes in order.</p>
   </section>
 
   <div class="cols">
@@ -356,9 +382,9 @@ const LICKS=[[[0,1],[1,1],[2,1],[3,1],[4,2],[3,1],[4,1],[5,4],[4,1],[3,1],[2,2]]
  [[2,1],[3,1],[2,1],[0,1],[2,2],[0,2],[3,1],[4,1],[3,1],[2,1],[0,4]],
  [[4,3],[3,1],[2,2],[0,2],[-1,1],[0,1],[2,2],[0,4]]];
 
-let st={key:9,minor:true,genre:'blues',meter:'4/4',bpm:92,scale:'blues',pos:0,view:'scale',set:0,mix:{drums:.8,bass:.8,chords:.7},count:true,tol:'relaxed',auto:true,speed:1,crLevel:'normal',tuneDown:false,follow:false,guide:true,real:true,tr:0,loop:{on:false,a:1,b:4},custom:{on:false,text:'',len:1,song:''}};
+let st={lesson:0,key:9,minor:true,genre:'blues',meter:'4/4',bpm:92,scale:'blues',pos:0,view:'scale',set:0,mix:{drums:.8,bass:.8,chords:.7},count:true,tol:'relaxed',auto:true,speed:1,crLevel:'normal',tuneDown:false,follow:false,guide:true,real:true,tr:0,loop:{on:false,a:1,b:4},custom:{on:false,text:'',len:1,song:''}};
 try{const s=JSON.parse(localStorage.getItem('backtrack1')||'null');if(s&&G[s.genre]&&METERS[s.meter]&&SCALES[s.scale])st=Object.assign(st,s,{mix:Object.assign({},st.mix,s.mix),custom:Object.assign({},st.custom,s.custom&&typeof s.custom==='object'?s.custom:{}),loop:Object.assign({},st.loop,s.loop&&typeof s.loop==='object'?s.loop:{})})}catch(e){}
-if(![.5,.75,1].includes(st.speed))st.speed=1;st.real=st.real!==false;st.tr=Number.isInteger(st.tr)&&Math.abs(st.tr)<12?st.tr:0;st.loop={on:!!st.loop.on,a:Math.max(1,Math.round(+st.loop.a)||1),b:Math.max(1,Math.round(+st.loop.b)||4)};if(st.loop.b<st.loop.a)st.loop.b=st.loop.a;if(!['easy','normal','hard'].includes(st.crLevel))st.crLevel='normal';
+if(![.5,.75,1].includes(st.speed))st.speed=1;if(!(st.lesson>=0&&st.lesson<=5))st.lesson=0;st.lesson=Math.round(st.lesson);st.real=st.real!==false;st.tr=Number.isInteger(st.tr)&&Math.abs(st.tr)<12?st.tr:0;st.loop={on:!!st.loop.on,a:Math.max(1,Math.round(+st.loop.a)||1),b:Math.max(1,Math.round(+st.loop.b)||4)};if(st.loop.b<st.loop.a)st.loop.b=st.loop.a;if(!['easy','normal','hard'].includes(st.crLevel))st.crLevel='normal';
 const save=()=>{try{localStorage.setItem('backtrack1',JSON.stringify(st))}catch(e){}};
 const tbl=()=>tableFor(st.key,st.minor);
 const pcOf=n=>((n%12)+12)%12;
@@ -548,7 +574,10 @@ function sched(t0){
  const S=cm.S,d=sd(),t=t0+((cg.sw&&cm.SB===4&&step%4===2)?cg.sw*d*.667:0);
  if(step%2===0){grid.push(t);if(grid.length>96)grid.shift()}
  if(bar<0){if(step%cm.SB===0){click(t,step===0);uiQ.push({t,n:step/cm.SB+1})}return}
- if(step===0&&cr.on&&tb>=cr.start){const L=st.crLevel==='easy'?3:2,ph=(tb-cr.start)%L;if(ph===0){if(!cr.hold||!cr.phrase)cr.phrase=makePhrase(bar);playPhrase(t,cr.phrase);uiQ.push({t,cr:'call'})}else if(ph<L-1){if(cr.phrase)playPhrase(t,cr.phrase);uiQ.push({t,cr:'again'})}else uiQ.push({t,cr:'you'})}
+ if(step===0&&cr.on&&cr.lesson!=null&&tb>=cr.start){const nb=LESSONS[cr.lesson].b,ph=(tb-cr.start)%(2*nb);
+  if(ph===0){uiQ.push({t,lsEval:1});if(!cr.hold||!cr.phrase)cr.phrase=lessonPhrase(bar,cr.lesson);playPhrase(t,cr.phrase);uiQ.push({t,cr:'call'})}
+  else if(ph===nb){cr.turn={t0:t,bd:cm.S*sd(),nb,notes:[],ls:cr.lesson,ph:cr.phrase};uiQ.push({t,cr:'you'})}}
+ else if(step===0&&cr.on&&tb>=cr.start){const L=st.crLevel==='easy'?3:2,ph=(tb-cr.start)%L;if(ph===0){if(!cr.hold||!cr.phrase)cr.phrase=makePhrase(bar);playPhrase(t,cr.phrase);uiQ.push({t,cr:'call'})}else if(ph<L-1){if(cr.phrase)playPhrase(t,cr.phrase);uiQ.push({t,cr:'again'})}else uiQ.push({t,cr:'you'})}
  const at=chordAt(cp,bar,step,S),ch=cp[at.i],nx=cp[(at.i+1)%cp.length],beat=Math.floor(step/cm.SB),mid=at.chg&&step>0;
  uiQ.push({t,step,bar,ci:at.i,chg:at.chg,ch,nx,p:cp,S,SB:cm.SB,c:cg.c});
  let c=cg.k[step];if(c==='x')kick(t,cg.kv||.9);
@@ -588,6 +617,7 @@ function renderStrum(){const c=pat().c,m=METERS[st.meter],g=strumGrid(c),pm=c.in
 function slot(s){const el=$('#strum');const n=el.querySelector(`[data-s="${s}"]`);if(!n)return;if(curSlot>=0){const o=el.querySelector(`[data-s="${curSlot}"]`);o&&o.classList.remove('on')}n.classList.add('on');curSlot=s}
 function idle(){const p=prog();setChord(p[0],p[1]);nextEl.textContent='Press play to start';strip(p,-1);dots(-1);slot(-1);const o=$('#strum .on');o&&o.classList.remove('on');curSlot=-1}
 function frame(){if(ac){const now=ac.currentTime;while(uiQ.length&&uiQ[0].t<=now){const e=uiQ.shift();
+  if(e.lsEval){setTimeout(lessonDone,300);continue}
   if(e.cr){crPhase(e.cr);continue}
   if(e.demo){demoMark=e.demo;if(e.k!=null)cr.cur=e.k;renderLive();continue}
   if(e.n){chordEl.textContent=e.n;nextEl.textContent='Count-in';dots(e.n-1);continue}
@@ -638,7 +668,7 @@ function renderFret(){const t=tbl(),ch=curChord||prog()[0],tones=Q[ch.q].map(i=>
  s+='</g><g id="livel"></g>';fb.innerHTML=s;renderLive()}
 function renderLive(){const g=$('#livel');if(!g)return;let s='';
  if(liveMidi!=null){for(let i=0;i<6;i++){const f=liveMidi-OPEN[i];if(f>=0&&f<=15)s+=`<circle cx="${FX(f)}" cy="${FY(i)}" r="17" fill="none" stroke="${liveOk?'#5fd68f':'#ff4d6a'}" stroke-width="4"/>`}}
- if(cr.on&&cr.phrase){const lab={};cr.phrase.notes.forEach((n,k)=>{const key=n.i+'|'+n.f;(lab[key]=lab[key]||{n,ks:[]}).ks.push(k+1)});
+ if(cr.on&&cr.phrase){const lab={};cr.phrase.notes.filter(n=>!n.rest).forEach((n,k)=>{const key=n.i+'|'+n.f;(lab[key]=lab[key]||{n,ks:[]}).ks.push(k+1)});
   for(const{n,ks}of Object.values(lab))s+=`<g class="crn"><circle cx="${FX(n.f)}" cy="${FY(n.i)}" r="12" fill="#13324a" stroke="#7cc4ff" stroke-width="2.5"/><text x="${FX(n.f)}" y="${FY(n.i)+4}" font-size="${ks.length>1?10:12}" font-weight="700" fill="#7cc4ff" text-anchor="middle">${ks.join(',')}</text>${n.up?`<text x="${FX(n.f)+14}" y="${FY(n.i)-12}" font-size="12" font-weight="700" fill="#5fd68f">↑${n.up===2?'1':'½'}</text>`:''}</g>`}
  if(demoMark){const[i,f]=demoMark;s+=`<circle cx="${FX(f)}" cy="${FY(i)}" r="18" fill="#7cc4ff" fill-opacity=".35" stroke="#7cc4ff" stroke-width="4"/>`}
  g.innerHTML=s}
@@ -744,19 +774,19 @@ async function micOn(){initAudio();ac.resume().catch(()=>{});
  try{if(navigator.audioSession)navigator.audioSession.type='play-and-record'}catch(e){}
  try{micS=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:true,noiseSuppression:false,autoGainControl:false}})}catch(e){playbackSession();throw e}
  const src=ac.createMediaStreamSource(micS);an=ac.createAnalyser();an.fftSize=2048;src.connect(an);buf=new Float32Array(2048);listening=true;hist=[]}
-function micOff(){listening=false;if(micS)micS.getTracks().forEach(t=>t.stop());micS=null;liveMidi=null;renderLive();playbackSession()}
+function micOff(){listening=false;if(micS)micS.getTracks().forEach(t=>t.stop());micS=null;liveMidi=null;renderLive();playbackSession();lsMicUI()}
 function analyze(){an.getFloatTimeDomainData(buf);const sr=ac.sampleRate,now=ac.currentTime;if(tun){tunerTick(sr,now);return}let r=0;for(let i=1536;i<2048;i++)r+=buf[i]*buf[i];r=Math.sqrt(r/512);
  if(r>.012&&r>prevR*1.5+.004&&now-lastOn>.11&&!demoOn){lastOn=now;pend={t:now-256/sr-.015,until:now+.18}}prevR=prevR*.5+r*.5;
  if(fN++%2)return;const f=detect(buf,sr);
  if(f>0){const m=Math.round(69+12*Math.log2(f/440));if(stab[0]===m)stab[1]++;else stab=[m,1];
   if(stab[1]>=2&&!demoOn){const j=judgeNote(m,pend&&now<=pend.until?pend.t:now);liveMidi=m;liveOk=j.pitchOk;liveT=now;showLive(m,j,!!(pend&&now<=pend.until));
-   if(pend&&now<=pend.until){pend=null;if(playing){hist.push(j);if(hist.length>8)hist.shift();coachCheck()}}}}
+   if(pend&&now<=pend.until){lsHear(m,pend.t,j);pend=null;if(playing){hist.push(j);if(hist.length>8)hist.shift();coachCheck()}}}}
  else if(liveMidi!=null&&now-liveT>.35){liveMidi=null;renderLive();$('#liveNote').className=''}
  if(pend&&now>pend.until)pend=null}
 function showLive(m,j,fresh){const t=tbl(),n=t[pcOf(m)],el=$('#liveNote');el.textContent=n;el.className=j.pitchOk?'ok':'bad';
  $('#liveMsg').textContent=j.pitchOk?(j.inChord?`${n} is in the chord playing now. Strong choice.`:`${n} is in the ${SCALES[st.scale].n}.`):`${n} is outside the ${t[st.key]} ${SCALES[st.scale].n}.`;
  if(fresh&&j.err!=null){const k=$('#tmk'),x=Math.max(-1,Math.min(1,j.err/.15));k.style.left=(50+x*48)+'%';k.style.opacity=1}renderLive()}
-function coachCheck(){if(!st.auto||hist.length<8||demoOn)return;const bp=hist.filter(h=>!h.pitchOk).length,bt=hist.filter(h=>!h.timeOk).length,bad=hist.filter(h=>!h.pitchOk||!h.timeOk).length;
+function coachCheck(){if(!st.auto||hist.length<8||demoOn||cr.lesson!=null)return;const bp=hist.filter(h=>!h.pitchOk).length,bt=hist.filter(h=>!h.timeOk).length,bad=hist.filter(h=>!h.pitchOk||!h.timeOk).length;
  if(bad<5)return;let why;if(bt>=bp){const errs=hist.filter(h=>h.err!=null).map(h=>h.err),avg=errs.reduce((a,b)=>a+b,0)/(errs.length||1);why=avg>0?'You are behind the beat. Play a little earlier.':'You are ahead of the beat. Relax and wait for it.'}else why=`Too many notes outside the ${tbl()[st.key]} ${SCALES[st.scale].n}.`;nope(why)}
 function nope(why){hist=[];stop();$('#nopeWhy').textContent=why;$('#nope').hidden=false;
  try{const u=new SpeechSynthesisUtterance('Nope');u.rate=.9;speechSynthesis.cancel();speechSynthesis.speak(u)}catch(e){}
@@ -791,11 +821,11 @@ function makePhrase(bar){const lv=st.crLevel||'normal',easy=lv==='easy',hard=lv=
  const t=tbl(),ln=notes[notes.length-1],lch=ln.ch,bns=notes.filter(n=>n.up);
  const why=`This call ends on ${t[pcOf(ln.m)]}, the ${DEGN[pcOf(ln.m-lch.r)]} of ${lch.name}.`+(ln.out?` That note isn't in the scale, but it's in ${lch.name}, so it fits here.`:'')+bns.map(bn=>` Bend the ${'EADGBe'[bn.i]} string at fret ${bn.f} up a ${bn.up===2?'whole':'half'} step to ${t[pcOf(bn.m+bn.up)]}.`).join('')+' '+(easy?'Copy it exactly first. Then try your own answer.':ANSWERS[cr.n++%ANSWERS.length]);
  return{notes,u,level:lv,why,tab:notes.map(n=>`${'EADGBe'[n.i]}${n.f}${n.up?'↑'+(n.up===2?'1':'½'):''}`).join('  ')}}
-function playPhrase(t0,ph){const d=sd(),u=ph.u||2;ph.notes.forEach((n,k)=>{const s2=n.at*u,t=t0+s2*d+((cg.sw&&cm.SB===4&&s2%4===2)?cg.sw*d*.667:0);
+function playPhrase(t0,ph){const d=sd(),u=ph.u||2;ph.notes.filter(n=>!n.rest).forEach((n,k)=>{const s2=n.at*u,t=t0+s2*d+((cg.sw&&cm.SB===4&&s2%4===2)?cg.sw*d*.667:0);
  pluck(t,n.m,n.len*u*d*.92,.32,bus.lead,true,n.up||0);uiQ.push({t,demo:[n.i,n.f],k})});uiQ.sort((a,b)=>a.t-b.t)}
-function crPhase(ph){const el=$('#crPhase');if(!cr.on)return;if(ph==='again'){el.textContent='Listen again';el.className=''}else if(ph==='call'){el.textContent='Listen to the call';el.className='';if(cr.phrase){$('#crTab').textContent=cr.phrase.tab;$('#crWhy').textContent=cr.phrase.why}}
+function crPhase(ph){const el=$('#crPhase');if(!cr.on)return;if(cr.lesson!=null)lsPhase(ph);if(ph==='again'){el.textContent='Listen again';el.className=''}else if(ph==='call'){el.textContent='Listen to the call';el.className='';if(cr.phrase){$('#crTab').textContent=cr.phrase.tab;$('#crWhy').textContent=cr.phrase.why}}
  else{el.textContent='Your turn: answer it';el.className='you';demoMark=null}renderLive()}
-function crSet(on){cr.on=on;cr.phrase=null;cr.cur=-1;demoMark=null;$('#crBox').hidden=!on;const b=$('#crb');b.textContent=on?'Stop call and response':'Call and response';b.classList.toggle('on',on);
+function crSet(on){cr.on=on;cr.phrase=null;if(!on){cr.lesson=null;cr.turn=null;lessonUI()}cr.cur=-1;demoMark=null;$('#crBox').hidden=!on;const b=$('#crb');b.textContent=on?'Stop call and response':'Call and response';b.classList.toggle('on',on);
  if(on){$('#crPhase').textContent='Get ready';$('#crPhase').className='';$('#crTab').textContent='';crIntro();
   if(!playing)start();else cr.start=Math.max(0,tb+1)}renderLive()}
 const CRI={easy:'Easy: I play a short, slow phrase on the G, B and e strings twice, then you copy it. The numbers on the fretboard show the notes in order.',
@@ -809,6 +839,109 @@ $('#crb').onclick=()=>crSet(!cr.on);
 $('#cragain').onclick=()=>{cr.hold=!cr.hold;$('#cragain').setAttribute('aria-pressed',cr.hold)};
 $('#crnext').onclick=()=>{cr.hold=false;$('#cragain').setAttribute('aria-pressed',false);cr.phrase=null;toast('A new call starts on the next call bar.')};
 
+/* learn: build a melody or solo from the scale */
+const LESSONS=[
+ {n:'Three notes',b:1,idea:'Make a tune with only three notes of the scale. With fewer notes you stop running up and down the scale and start thinking about rhythm and feel.',
+  turn:'Copy the example, then make up your own tune with the same three notes.'},
+ {n:'Rhythm',b:1,idea:'Same two notes, new rhythm. Rhythm is what makes a few notes sound like music. Leave gaps too: silence is part of the rhythm.',
+  turn:'Copy the rhythm on the two notes, then invent your own rhythm with them.'},
+ {n:'Land on the chord',b:1,idea:'Any scale note works while you move, but end each phrase on a note of the chord playing. Then the phrase sounds finished instead of lost.',
+  turn:'Play a short phrase and make your last note one of the ringed chord notes.'},
+ {n:'Repeat and change',b:2,idea:'Play a short idea, then play it again with one note changed. Repeating an idea is how melodies stick in your head. Changing one note keeps it fresh.',
+  turn:'Bar 1: play the idea. Bar 2: play it again but change one note.'},
+ {n:'Ask and answer',b:2,idea:'Like a conversation: the first phrase asks a question and ends on a note that pulls somewhere. The second phrase answers it and ends on the root, which sounds like home.',
+  turn:'Bar 1: ask, ending on any note but the root. Bar 2: answer, ending on the root.'},
+ {n:'Build a 4-bar solo',b:4,idea:'Put it all together and tell a short story: start low with a few long notes, climb in bar 2, reach your highest note in bar 3, then come back home to the root in bar 4.',
+  turn:'Four bars are yours: start low and slow, climb, peak in bar 3, land on the root.'}];
+function lsCands(lo){const iv=scaleIv(),w=posWindow(st.pos)||posWindow(1),seen=new Set(),c=[];
+ for(let i=lo;i<6;i++)for(let f=w[0];f<=w[1];f++){const m=OPEN[i]+f;if(f<1||!iv.includes(pcOf(m-st.key))||seen.has(m))continue;seen.add(m);c.push({i,f,m})}return c.sort((a,b)=>a.m-b.m)}
+function lsSet(k){const c=lsCands(2);let r=c.findIndex(x=>pcOf(x.m-st.key)===0&&x.i>=3);if(r<0)r=c.findIndex(x=>pcOf(x.m-st.key)===0);if(r<0)r=0;r=Math.max(0,Math.min(r,c.length-k));return c.slice(r,r+k)}
+function barAfter(p,b,k){let x=b;for(let j=0;j<k;j++){x=(x+1)%p.bars.length;const lr=loopRange(p);if(lr&&(x<lr[0]||x>lr[1]))x=lr[0]}return x}
+const RR={8:[[1,1,2,-2,2],[3,1,-2,2],[1,1,1,1,-4],[2,-1,1,2,2],[-2,1,1,4],[1,-1,1,-1,2,2]],6:[[1,1,-1,3],[2,1,-1,2],[-2,1,3],[1,1,1,-1,2],[3,-1,2]]};
+const rhythmRest=e8=>RR[e8]?pick(RR[e8]):e8===12?pick(RR[6]).concat(pick(RR[6])):rhythmFor(e8);
+const MOT={8:[[1,1,2,4],[2,1,1,4],[1,1,1,1,4]],6:[[1,1,4],[2,1,3],[1,1,1,3]],12:[[2,2,2,6],[1,1,4,6],[2,1,1,8]]};
+const motifR=e8=>MOT[e8]?pick(MOT[e8]):rhythmEasy(e8);
+const tonesOf=ch=>Q[ch.q].map(x=>pcOf(ch.r+x));
+function lessonPhrase(bar,L){const p=prog(),M=METERS[st.meter],S=M.S,e8=S/2,u=2,b0=((bar%p.bars.length)+p.bars.length)%p.bars.length,t=tbl(),nm=m=>t[pcOf(m)];
+ const nb=LESSONS[L].b,bars=Array.from({length:nb},(_,k)=>barAfter(p,b0,k)),chAt=at=>{const k=Math.min(nb-1,Math.floor(at/e8));return p[chordAt(p,bars[k],Math.min(S-1,(at-k*e8)*u),S).i]};
+ const notes=[];let at=0;const put=(x,len,extra)=>{notes.push(Object.assign({},x,{len,at,ch:chAt(at)},extra||{}));at+=len};const rest=len=>{notes.push({rest:true,len,at,ch:chAt(at)});at+=len};
+ const near=(c,m,ok)=>{let best=null;for(const x of c)if(ok(x)&&(!best||Math.abs(x.m-m)<Math.abs(best.m-m)))best=x;return best};
+ let why='';
+ if(L===0||L===1){const set=lsSet(L===0?3:2);
+  const rh=L===0?rhythmEasy(e8):rhythmRest(e8),snd=rh.filter(x=>x>0).length;let k=Math.floor(Math.random()*set.length),c=0;
+  rh.forEach(len=>{if(len<0){rest(-len);return}c++;
+   if(c===snd){const ch=chAt(at),tn=tonesOf(ch),fit=set.filter(x=>tn.includes(pcOf(x.m)));k=set.indexOf(fit.find(x=>pcOf(x.m-st.key)===0)||fit[0]||set[0])}
+   else if(c>1)k=Math.max(0,Math.min(set.length-1,k+(L===1?(Math.random()<.5?1:-1):pick([-1,1,1,-1,0]))));
+   put(set[k],len)});
+  const names=set.map(x=>nm(x.m));
+  why=L===0?`Your three notes: ${names.join(', ')} (${set.map(x=>'EADGBe'[x.i]+x.f).join(', ')}). Copy the example, then make your own tune with them.`:`Your two notes: ${names.join(' and ')}. Count the rhythm, gaps included, then play it on these two notes.`}
+ else if(L===2){const c=lsCands(1),rh=rhythmFor(e8),N=c.length;let k=Math.floor(N*(.3+Math.random()*.4));const dir=pick([-1,1]);
+  rh.forEach((len,j)=>{if(j>0)k=Math.max(0,Math.min(N-1,k+dir*(Math.random()<.25?2:1)));if(j===rh.length-1){const ch=chAt(at),tn=tonesOf(ch);let x=near(c,c[k].m,x=>tn.includes(pcOf(x.m))),out=false;
+   if(!x){const w=posWindow(st.pos)||posWindow(1);for(let i=1;i<6;i++)for(let f=Math.max(1,w[0]);f<=w[1];f++){const m=OPEN[i]+f;if(tn.includes(pcOf(m))&&(!x||Math.abs(m-c[k].m)<Math.abs(x.m-c[k].m)))x={i,f,m}}out=!!x}
+   put(x||c[k],len,out?{out:true}:null)}else put(c[k],len)});
+  const ln=notes[notes.length-1];why=ln.out?`${ln.ch.name} has no notes from the scale, so the phrase ends on ${nm(ln.m)}, the ${DEGN[pcOf(ln.m-ln.ch.r)]} of ${ln.ch.name}. Chord notes win at the end of a phrase.`:`It ends on ${nm(ln.m)}, the ${DEGN[pcOf(ln.m-ln.ch.r)]} of ${ln.ch.name}. Make your phrase end on a ringed note of the chord too.`}
+ else if(L===3){const c=lsCands(2),rh=motifR(e8),N=c.length;let k=Math.floor(N*(.35+Math.random()*.3));const idea=[];
+  rh.forEach((len,j)=>{if(j>0)k=Math.max(0,Math.min(N-1,k+pick([-1,1,1,-1,2,-2])));idea.push(c[k])});
+  rh.forEach((len,j)=>put(idea[j],len));
+  const tn2=tonesOf(chAt(e8+rh.slice(0,-1).reduce((a,x)=>a+x,0))),lx=idea[idea.length-1];
+  let ch2=near(c,lx.m,x=>x.m!==lx.m&&tn2.includes(pcOf(x.m)))||near(c,lx.m,x=>x.m!==lx.m);
+  rh.forEach((len,j)=>put(j===rh.length-1?ch2:idea[j],len,j===rh.length-1?{changed:true}:null));
+  why=`Bar 1 is the idea. Bar 2 repeats it but ends on ${nm(ch2.m)} instead of ${nm(lx.m)}, a note of ${notes[notes.length-1].ch.name}.`}
+ else if(L===4){const c=lsCands(1),N=c.length;let k=Math.floor(N*.4);
+  const phrase=(end)=>{const rh=rhythmFor(e8);rh.forEach((len,j)=>{if(j>0)k=Math.max(0,Math.min(N-1,k+pick([-1,1,1,-1])));if(j===rh.length-1){const x=near(c,c[k].m,end);put(x||c[k],len);k=c.indexOf(x||c[k])}else put(c[k],len)})};
+  phrase(x=>{const d=pcOf(x.m-st.key);return d!==0&&(d===7||d===2||d===5)})||0;const q=notes[notes.length-1];
+  if(pcOf(q.m-st.key)===0){const x=near(c,q.m,x=>pcOf(x.m-st.key)!==0);Object.assign(q,{i:x.i,f:x.f,m:x.m})}
+  phrase(x=>pcOf(x.m-st.key)===0);const a=notes[notes.length-1];
+  why=`The question ends on ${nm(q.m)}, which wants to move. The answer ends on ${nm(a.m)}, the root, and sounds like home.`}
+ else{const c=lsCands(0),N=c.length,lo=Math.floor(N*.15),mid=Math.floor(N*.5),hi=N-1;
+  const go=(from,to,rh,end)=>{rh.forEach((len,j)=>{const k=Math.round(from+(to-from)*(rh.length>1?j/(rh.length-1):1));if(j===rh.length-1&&end){const x=near(c,c[k].m,end);put(x||c[k],len)}else put(c[Math.max(0,Math.min(N-1,k))],len)})};
+  const half=[Math.ceil(e8/2),Math.floor(e8/2)];
+  go(lo,lo+1,half,x=>pcOf(x.m-st.key)===0||tonesOf(chAt(at)).includes(pcOf(x.m)));
+  go(lo+1,mid,rhythmFor(e8));
+  const r3=rhythmFor(e8);go(mid,hi,r3);
+  go(Math.max(mid,hi-2),Math.max(lo,Math.floor(N*.3)),rhythmFor(e8),x=>pcOf(x.m-st.key)===0);
+  const top=notes.reduce((a,x)=>x.m>a.m?x:a);why=`Bar 1 starts low and slow. Bars 2 and 3 climb to ${nm(top.m)}, the high point. Bar 4 comes back down to ${nm(notes[notes.length-1].m)}, the root.`}
+ const tab=notes.map((n,j)=>(j>0&&Math.floor(n.at/e8)!==Math.floor(notes[j-1].at/e8)?'| ':'')+(n.rest?'–':`${'EADGBe'[n.i]}${n.f}`)).join('  ');
+ return{notes,u,level:'lesson',lesson:L,bars:nb,why,tab}}
+/* what you played on your turn */
+function lsHear(m,t,j){const tr=cr.turn;if(!cr.on||cr.lesson==null||!tr||!playing)return;const out=(ac.outputLatency||0)+(ac.baseLatency||0),k=Math.floor((t-out-tr.t0)/tr.bd);if(k<0||k>=tr.nb)return;
+ tr.notes.push({m,t,bar:k,inChord:j.inChord,timeOk:j.timeOk,ch:curChord})}
+function lessonCheck(tr){const t=tbl(),nm=m=>t[pcOf(m)],ns=tr.notes,L=tr.ls,key=st.key,list=a=>a.length<3?a.join(' and '):a.slice(0,-1).join(', ')+' and '+a[a.length-1];
+ if(!ns.length)return{ok:false,msg:listening?'I didn\'t hear you on your turn. Play a little louder or move closer to the mic.':'Turn on Check me with the mic and I\'ll tell you how your turn went.'};
+ const last=ns[ns.length-1],byBar=k=>ns.filter(n=>n.bar===k);
+ if(L===0||L===1){const set=(tr.ph&&tr.ph.notes.filter(n=>!n.rest).map(n=>pcOf(n.m)))||[],extra=[...new Set(ns.filter(n=>!set.includes(pcOf(n.m))).map(n=>nm(n.m)))],allow=[...new Set(set)].map(x=>t[x]);
+  if(extra.length)return{ok:false,msg:`You also played ${list(extra)}. Stay on ${list(allow)} for now: fewer notes, more feel.`};
+  if(L===0)return{ok:true,msg:`Nice. You made a tune with only ${list(allow)}. Now change the rhythm or the order and play it again.`};
+  const on=ns.filter(n=>n.timeOk).length;return{ok:on>=ns.length*.6,msg:on>=ns.length*.6?`Good rhythm: ${on} of your ${ns.length} notes were right on the beat. Try a new rhythm with a gap in it.`:`Right notes, but only ${on} of ${ns.length} were on the beat. Count along, tap your foot, and try fewer notes.`}}
+ if(L===2)return last.inChord?{ok:true,msg:`You ended on ${nm(last.m)}, a note of ${last.ch?last.ch.name:'the chord'}. That's why it sounds finished.`}:{ok:false,msg:`You ended on ${nm(last.m)}, which isn't in ${last.ch?last.ch.name:'the chord'}. Slide to a ringed note at the end.`};
+ if(L===3){const a=byBar(0).map(n=>pcOf(n.m)),b=byBar(1).map(n=>pcOf(n.m));if(!a.length||!b.length)return{ok:false,msg:'Play your idea in bar 1 and the changed version in bar 2.'};
+  const n=Math.min(a.length,b.length),same=a.slice(0,n).filter((x,i)=>x===b[i]).length,d=Math.max(a.length,b.length)-same;
+  if(d===0)return{ok:false,msg:'You repeated it exactly. Good. Now change one note, the last one is easiest.'};
+  if(same>=Math.max(1,n-2)&&Math.abs(a.length-b.length)<=1)return{ok:true,msg:`You kept ${same} note${same>1?'s':''} and changed ${d}. That's a motif: a repeated idea with a twist.`};
+  return{ok:false,msg:'Bar 2 was a new idea. Keep most of bar 1 and change just one note.'}}
+ if(L===4){const a=byBar(0),b=byBar(1);if(!a.length||!b.length)return{ok:false,msg:'Ask in bar 1 and answer in bar 2, one short phrase each.'};
+  const q=a[a.length-1],r=b[b.length-1],qo=pcOf(q.m-key)!==0,ro=pcOf(r.m-key)===0;
+  return{ok:qo&&ro,msg:(qo?`Your question ended on ${nm(q.m)}, which leaves it open. `:`Your question ended on the root, ${nm(q.m)}, so it already sounds finished. End it on another note. `)+(ro?`Your answer came home to ${nm(r.m)}. That's the conversation.`:`End your answer on ${t[pcOf(key)]}, the root, to bring it home.`)}}
+ const hi=ns.reduce((a,x)=>x.m>a.m?x:a),peakLate=hi.bar>=2,b1=byBar(0).length,home=pcOf(last.m-key)===0||last.inChord,fb=[];
+ fb.push(peakLate?`Your high point, ${nm(hi.m)}, came in bar ${hi.bar+1}. Good build.`:`Your highest note came in bar ${hi.bar+1}. Save it for bar 3 so the solo builds.`);
+ if(b1>4)fb.push('Bar 1 was busy. Start with two or three long notes and leave space.');
+ fb.push(home?`You ended on ${nm(last.m)}, so it lands.`:`You ended on ${nm(last.m)}. Finish on the root, ${t[pcOf(key)]}.`);
+ return{ok:peakLate&&home&&b1<=4,msg:fb.join(' ')}}
+function lessonDone(){const tr=cr.turn;cr.turn=null;if(!tr||cr.lesson==null)return;const r=lessonCheck(tr),el=$('#lsFb');el.hidden=false;el.className=r.ok?'ok':'bad';el.textContent=r.msg}
+function lsPhase(ph){const el=$('#lsPhase'),L=LESSONS[cr.lesson];if(!L)return;$('#lsLive').hidden=false;
+ if(ph==='call'){el.textContent=`Listen to the example${L.b>1?' ('+L.b+' bars)':''}`;el.className='';if(cr.phrase){$('#lsTab').textContent=cr.phrase.tab;$('#lsTry').textContent=cr.phrase.why}}
+ else if(ph==='you'){el.textContent=`Your turn${L.b>1?': '+L.b+' bars':''}`;el.className='you';$('#lsTry').textContent=L.turn}}
+function lessonUI(){$('#lessons').innerHTML=LESSONS.map((l,i)=>`<button class="chip" data-ls="${i}" aria-pressed="${i===st.lesson}">${i+1}. ${l.n}</button>`).join('');
+ const L=LESSONS[st.lesson],on=cr.on&&cr.lesson===st.lesson;$('#lsTitle').textContent=`${st.lesson+1}. ${L.n}`;$('#lsIdea').textContent=L.idea;
+ if(!on){$('#lsTry').textContent=L.turn;$('#lsTab').textContent='';$('#lsLive').hidden=true}
+ const g=$('#lsGo');g.textContent=on?'Stop lesson':'Start lesson';g.classList.toggle('on',on);$('#lsNew').disabled=!on;lsMicUI()}
+function lsMicUI(){const b=$('#lsMic');b.textContent=listening?'Checking you. Tap to stop':'Check me with the mic';b.classList.toggle('on',listening)}
+function lessonStart(i){st.lesson=i;save();cr.lesson=i;cr.hold=false;cr.phrase=null;cr.turn=null;$('#lsFb').hidden=true;
+ if(!cr.on)crSet(true);else{cr.phrase=null;if(playing)cr.start=Math.max(0,tb+1)}if(!playing)start();lessonUI();$('#lsLive').hidden=false;$('#lsPhase').textContent='Get ready';$('#lsPhase').className=''}
+$('#lessons').onclick=e=>{const b=e.target.closest('[data-ls]');if(!b)return;const i=+b.dataset.ls;if(cr.on&&cr.lesson!=null)lessonStart(i);else{st.lesson=i;save();$('#lsFb').hidden=true;lessonUI()}};
+$('#lsGo').onclick=()=>{if(cr.on&&cr.lesson===st.lesson){crSet(false);lessonUI()}else lessonStart(st.lesson)};
+$('#lsNew').onclick=()=>{if(cr.lesson==null)return;cr.hold=false;cr.phrase=null;toast('A new example starts with the next round.')};
+$('#lsMic').onclick=async()=>{await $('#micb').onclick();lsMicUI();if(!listening&&/not available/.test($('#liveMsg').textContent)){const el=$('#lsFb');el.hidden=false;el.className='bad';el.textContent='The microphone is not available here. Open the app from its own web address and allow the microphone.'}};
 /* demo licks */
 let lickN=0;
 function lickNotes(lick){const iv=scaleIv(),n=iv.length,w=posWindow(st.pos);let base=40+rootFret(st.key,40);
@@ -825,7 +958,7 @@ async function demo(resume){initAudio();try{await ac.resume()}catch(e){}
  const nb=Math.ceil((t-s0)/beat);for(let i=0;i<nb;i++)click(s0+i*beat,false,bus.drums);
  const ms=(t-ac.currentTime)*1000+300;setTimeout(()=>{demoOn=false;demoMark=null;renderLive();idle();toast('Your turn. Play it back over the track.',2600);if(resume)start(true)},ms)}
 $('#micb').onclick=async()=>{if(tun)tunerOff();const b=$('#micb');if(listening){micOff();b.textContent='Listen to me play';b.classList.remove('on');$('#liveMsg').textContent='Listening is off.';return}
- try{await micOn();b.textContent='Listening. Tap to stop';b.classList.add('on');$('#liveMsg').textContent='Play a note.'}
+ try{await micOn();b.textContent='Listening. Tap to stop';b.classList.add('on');lsMicUI();$('#liveMsg').textContent='Play a note.'}
  catch(e){$('#liveMsg').textContent='The microphone is not available here. Open Backtrack from its own web address and allow the microphone to use the coach.'}};
 
 /* tuner: uses the same pitch detector as the coach */
@@ -931,10 +1064,10 @@ $('#gBox').onclick=()=>{st.view='scale';st.pos=1;st.follow=false;renderSolo();sa
 $('#gChord').onclick=()=>{st.view='chord';renderSolo();save();goTo('#solo')};
 $('#gCr').onclick=()=>{crLevel('easy');if(!cr.on)crSet(true);goTo('#coach')};
 
-window.BT={bpmNow,loopRange,setLoop,transpose,trText,favSave,favLoad,favGet,renderFavs,recStart,recStop,get rec(){return rec},get takes(){return takes},resumeCheck,smpList,sFind,setSamples(m,state){smp=m;smpState=state||'on'},get smpState(){return smpState},loadSamples,tuneRead,tunerOn,tunerOff,get tun(){return tun},chordScale,chordDeg,chordCol,fullChord,applyTuning,OPEN0,rhythmHard,rhythmEasy,playPhrase,crLevel,cr,makePhrase,crSet,bends,moveTip,cagedShapes,CAGED,st,G,GEN,METERS,Q,SCALES,OPEN,SONGS,SLIST,parseChord,parseProg,chordAt,prog,shapeFor,triads,triadQ,posWindow,lickNotes,detect,nearestErr,judgeNote,pat,tableFor,
+window.BT={bpmNow,LESSONS,lessonPhrase,lessonCheck,lessonStart,lsSet,get turn(){return cr.turn},set turn(v){cr.turn=v},lessonDone,loopRange,setLoop,transpose,trText,favSave,favLoad,favGet,renderFavs,recStart,recStop,get rec(){return rec},get takes(){return takes},resumeCheck,smpList,sFind,setSamples(m,state){smp=m;smpState=state||'on'},get smpState(){return smpState},loadSamples,tuneRead,tunerOn,tunerOff,get tun(){return tun},chordScale,chordDeg,chordCol,fullChord,applyTuning,OPEN0,rhythmHard,rhythmEasy,playPhrase,crLevel,cr,makePhrase,crSet,bends,moveTip,cagedShapes,CAGED,st,G,GEN,METERS,Q,SCALES,OPEN,SONGS,SLIST,parseChord,parseProg,chordAt,prog,shapeFor,triads,triadQ,posWindow,lickNotes,detect,nearestErr,judgeNote,pat,tableFor,
  setAc(c){ac=c;setupGraph()},sched:t=>sched(t),reset(){step=0;bar=0;tb=0;cm=METERS[st.meter]},adv(){nextT+=sd();if(++step>=cm.S){step=0;bar++;tb++}},get bar(){return bar},get tb(){return tb},get grid(){return grid},set playing(v){playing=v},refresh};
 
-const resumed=st.custom.on;resumeCheck();applyTuning();guideUI();renderFavs();installUI();refresh();requestAnimationFrame(frame);
+const resumed=st.custom.on;resumeCheck();lessonUI();applyTuning();guideUI();renderFavs();installUI();refresh();requestAnimationFrame(frame);
 if(resumed&&st.custom.on){const sg=SONGS.find(x=>x.id===st.custom.song);toast(`Picked up where you left off: ${sg?sg.n.replace(/ \(.*$/,''):'your chords'}. Back to styles is under Songs.`,3500)}
 }
 </script>
