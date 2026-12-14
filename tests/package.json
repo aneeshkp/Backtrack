@@ -2,7 +2,7 @@
   "name": "backtrack-tests",
   "private": true,
   "scripts": {
-    "test": "node test-theory.js && node test-coach.js && node test-songs.js && node test-switch.js && node test-caged.js && node test-cr.js"
+    "test": "node test-theory.js && node test-coach.js && node test-songs.js && node test-switch.js && node test-caged.js && node test-cr.js && node test-levels.js"
   },
   "devDependencies": {
     "jsdom": "^26.0.0"
