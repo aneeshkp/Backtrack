@@ -72,6 +72,7 @@ function load(opts = {}) {
         win.URL.revokeObjectURL = () => {};
       }
       if (opts.fetch) win.fetch = opts.fetch;
+      if (opts.claude) win.claude = opts.claude;
       if (opts.storage) for (const [k, v] of Object.entries(opts.storage)) win.localStorage.setItem(k, v);
     },
   });

@@ -904,13 +904,16 @@ function recStop(){if(!rec)return;try{if(rec.state!=='inactive')rec.stop()}catch
 function recDone(){const r=rec;if(!r)return;rec=null;clearInterval(recTimer);const type=(r.mimeType||(recChunks[0]&&recChunks[0].type)||'audio/webm').split(';')[0];
  if(recMic){try{outN.disconnect(recMic.dest)}catch(e){}try{recMic.ms.disconnect()}catch(e){}recMic.mic.getTracks().forEach(t=>t.stop());recMic=null}
  if(!listening)playbackSession();const secs=(Date.now()-recT0)/1000;
- if(recChunks.length){const blob=new Blob(recChunks,{type});const n=takes.length?takes[takes.length-1].n+1:1;takes.push({n,url:URL.createObjectURL(blob),type,secs,what:recWhat,size:blob.size});toast(`Take ${n} saved below. Press play on it to hear it back.`)}
+ if(recChunks.length){const blob=new Blob(recChunks,{type});const n=takes.length?takes[takes.length-1].n+1:1;takes.push({n,url:URL.createObjectURL(blob),blob,type,secs,what:recWhat,size:blob.size});toast(`Take ${n} saved below. Press play on it to hear it back.`)}
  else toast('Nothing was recorded. Check the microphone and try again.');recChunks=[];recUI();renderTakes()}
 function recUI(){const b=$('#recb'),on=!!rec&&rec.state==='recording';b.classList.toggle('on',on);b.textContent=on?`Stop recording ${mmss((Date.now()-recT0)/1000)}`:'Record me with the track'}
 function renderTakes(){$('#takes').innerHTML=takes.slice().reverse().map(k=>{const ext=/mp4|aac|m4a/.test(k.type)?'m4a':/ogg/.test(k.type)?'ogg':'webm';
  return`<div class="take"><b>Take ${k.n} · ${mmss(k.secs)}</b><span class="small" style="margin:0">${esc(k.what)}</span><audio controls preload="metadata" src="${k.url}"></audio><div class="row"><a class="chip" href="${k.url}" download="jam-room-take-${k.n}.${ext}">Download</a><button class="chip" data-delt="${k.n}">Delete</button></div></div>`}).join('')}
 $('#recb').onclick=()=>rec?recStop():recStart();
-$('#takes').onclick=e=>{const d=e.target.closest('[data-delt]');if(!d)return;const i=takes.findIndex(k=>k.n===+d.dataset.delt);if(i<0)return;try{URL.revokeObjectURL(takes[i].url)}catch(e){}takes.splice(i,1);renderTakes()};
+let dlCap=null;try{window.claude&&window.claude.use&&Promise.resolve(window.claude.use('downloads')).then(d=>{dlCap=d||null}).catch(()=>{})}catch(e){}
+function takeSave(a){const k=takes.find(x=>x.url===a.getAttribute('href'));if(!k||!dlCap)return false;
+ dlCap.save({filename:a.getAttribute('download'),data:k.blob}).then(()=>toast('Saved.')).catch(err=>{const c=err&&err.code;if(c==='declined')return;toast(c==='rejected_extension'?'This browser records a format that cannot be saved here. Try Safari or Chrome.':c==='rate_limited'?'One moment, then try again.':'Saving is not available here. Open the app from its web address to download.',3500)});return true}
+$('#takes').onclick=e=>{const a=e.target.closest('a[download]');if(a&&dlCap){e.preventDefault();takeSave(a);return}const d=e.target.closest('[data-delt]');if(!d)return;const i=takes.findIndex(k=>k.n===+d.dataset.delt);if(i<0)return;try{URL.revokeObjectURL(takes[i].url)}catch(e){}takes.splice(i,1);renderTakes()};
 /* install like an app */
 let instEv=null;window.addEventListener('beforeinstallprompt',e=>{e.preventDefault();instEv=e;$('#instb').hidden=false;$('#instMsg').textContent='Install it to open it from your home screen and play offline.'});
 $('#instb').onclick=()=>{if(!instEv)return;instEv.prompt();instEv=null;$('#instb').hidden=true};

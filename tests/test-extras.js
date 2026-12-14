@@ -168,6 +168,10 @@ function run(BT, bars) { const m = BT.METERS[BT.st.meter], sd = 60 / BT.st.bpm /
     ok(e.errs.length === 0 && e.audio.log.errors.length === 0, 'record errors ' + e.errs.join('|')); e.win.close();
     const w = load({ file: FILE, mic: true, recorder: { types: ['audio/webm;codecs=opus'] } }); w.win.document.querySelector('#recb').click(); await sleep(30); w.win.document.querySelector('#recb').click(); await sleep(20);
     ok(w.win.document.querySelector('#takes a[download]').getAttribute('download') === 'jam-room-take-1.webm', 'webm download name'); w.win.close();
+    const saves = []; const cl = load({ file: FILE, mic: true, recorder: { types: ['audio/mp4'] }, claude: { use: n => Promise.resolve(n === 'downloads' ? { save: r => (saves.push(r), Promise.resolve({ status: 'saved' })) } : null) } });
+    await sleep(10); cl.win.document.querySelector('#recb').click(); await sleep(30); cl.win.document.querySelector('#recb').click(); await sleep(20);
+    cl.win.document.querySelector('#takes a[download]').click(); await sleep(10);
+    ok(saves.length === 1 && saves[0].filename === 'jam-room-take-1.m4a' && saves[0].data instanceof cl.win.Blob, 'download goes through the app viewer when offered'); cl.win.close();
     const no = load({ file: FILE, mic: true }); no.win.document.querySelector('#recb').click(); await sleep(20);
     ok(!no.win.BT.rec && /Recording does not work/.test(no.win.document.querySelector('#toast').textContent) && no.errs.length === 0, 'no recorder in this browser'); no.win.close();
     const mf = load({ file: FILE, micFail: true, recorder: {} }); mf.win.document.querySelector('#recb').click(); await sleep(20);
